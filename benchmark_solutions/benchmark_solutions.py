@@ -254,8 +254,12 @@ def main(argv=None) -> int:
         sol_times = []
         opt_times = []
         for _ in range(args.repeats):
-            sol_times.append(_time_func(sol_mod.solution, call_args, call_kwargs, args.number))
-            opt_times.append(_time_func(opt_mod.solution, call_args, call_kwargs, args.number))
+            sol_times.append(
+                _time_func(sol_mod.solution, call_args, call_kwargs, args.number)
+            )
+            opt_times.append(
+                _time_func(opt_mod.solution, call_args, call_kwargs, args.number)
+            )
 
         sol_avg = statistics.mean(sol_times)
         opt_avg = statistics.mean(opt_times)

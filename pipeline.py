@@ -160,12 +160,20 @@ def main() -> int:
 
     ready_path = _abs(args.ready_path) or (REPO_ROOT / args.ready_path).resolve()
     solver_out = _abs(args.solver_out) or (REPO_ROOT / args.solver_out).resolve()
-    optimizer_out = _abs(args.optimizer_out) or (REPO_ROOT / args.optimizer_out).resolve()
+    optimizer_out = (
+        _abs(args.optimizer_out) or (REPO_ROOT / args.optimizer_out).resolve()
+    )
     examples_path = problem_md.with_name(f"{problem_md.stem}.examples.json")
 
-    designer_prompt = _abs(args.designer_prompt) or (REPO_ROOT / args.designer_prompt).resolve()
-    solver_prompt = _abs(args.solver_prompt) or (REPO_ROOT / args.solver_prompt).resolve()
-    optimizer_prompt = _abs(args.optimizer_prompt) or (REPO_ROOT / args.optimizer_prompt).resolve()
+    designer_prompt = (
+        _abs(args.designer_prompt) or (REPO_ROOT / args.designer_prompt).resolve()
+    )
+    solver_prompt = (
+        _abs(args.solver_prompt) or (REPO_ROOT / args.solver_prompt).resolve()
+    )
+    optimizer_prompt = (
+        _abs(args.optimizer_prompt) or (REPO_ROOT / args.optimizer_prompt).resolve()
+    )
 
     # 1) OCR extraction
     if not args.skip_ocr:
@@ -184,7 +192,9 @@ def main() -> int:
             raise SystemExit(f"Expected OCR output {problem_md} was not created.")
     else:
         if not problem_md.exists():
-            raise SystemExit(f"--skip-ocr requested but markdown file {problem_md} does not exist.")
+            raise SystemExit(
+                f"--skip-ocr requested but markdown file {problem_md} does not exist."
+            )
 
     # 2) Markdown splitter
     splitter_cmd = [
@@ -216,7 +226,10 @@ def main() -> int:
         PYTHON,
         "-m",
         STACK_READY_MODULE,
-        args.stem,
+        "--problem-file",
+        str(problem_md),
+        "--design-file",
+        str(design_path),
         "--out",
         str(ready_path),
     ]
