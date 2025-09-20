@@ -9,18 +9,32 @@ Automates the end-to-end workflow for turning competitive-programming problem im
 - Python packages: `openai`, `pillow`, `requests` (install with `pip install openai pillow requests`)
 
 ## Quick Start
-1. Create a virtual environment and install dependencies.
+1. Create a virtual environment and install dependencies from `requirements.txt`.
    ```bash
    python3 -m venv venv
    source venv/bin/activate
-   pip install openai pillow requests
+   pip install -r requirements.txt
    ```
 2. Export required environment variables, at minimum `OPENAI_API_KEY`.
-3. Run the automated pipeline, pointing to your problem screenshot.
+3. Run the automated pipeline from the repo root, pointing to your problem screenshot (commonly stored under `outputs/<stem>/<stem>.png`).
    ```bash
    python3 pipeline.py day11 --image outputs/day11/day11.png
    ```
    The pipeline performs OCR, splits the Markdown, generates a design spec, builds `ready_for_development.md`, produces `solution.py` and `optimized_solution.py` (non-interactively with `--no-confirm`), and benchmarks them if JSON examples are available.
+
+### What the Pipeline Does
+1. OCRs the image (OpenAI or Ollama).
+2. Splits the resulting Markdown into `*.problem.md`, `*.example.md`, and `*.examples.json` inside `outputs/<stem>/`.
+3. Drafts a design spec alongside the Markdown.
+4. Builds `ready_for_development.md` by explicitly combining the problem and design files.
+5. Generates and optimizes Python solutions via the POML prompts.
+6. Benchmarks the implementations using the structured examples (skipping automatically if none exist).
+
+Useful flags:
+- `--skip-ocr` to reuse an existing Markdown file.
+- `--skip-benchmark` to end after solution generation.
+- `--confirm` to require manual approval before OpenAI calls.
+- Override prompts, models, or output paths with the corresponding `--*-prompt`, `--*-model`, and `--*-out` switches.
 
 ## Manual Workflow
 Each stage is available as a module entry point:
@@ -43,10 +57,9 @@ Each stage is available as a module entry point:
 - `outputs/` – Default location for OCR and design artifacts (organized per problem).
 
 ## Benchmarking Options
-`benchmark_solutions` automatically pulls arguments from `--examples` JSON and treats objects with `input` dictionaries as keyword arguments. You can also add literal calls inside each solver’s `__main__` block and invoke `--from-main` to reuse them. Use `--skip-benchmark` on the pipeline if your problem lacks runnable examples.
+`benchmark_solutions` automatically pulls arguments from `--examples` JSON (including keyword arguments when `input` is a dict). You can also add literal calls inside each solver’s `__main__` block and invoke `--from-main` to reuse them. Use `--skip-benchmark` on the pipeline if your problem lacks runnable examples.
 
 ## Contributing & Operational Notes
 - Follow `AGENTS.md` for contributor etiquette, code style, and commit conventions.
 - Temporary artefacts such as generated solutions or JSON fixtures should remain in `outputs/` or be `.gitignore`d locally.
 - Model prompts live under `poml/`; edit them cautiously and rerun the pipeline to validate downstream impacts.
-
