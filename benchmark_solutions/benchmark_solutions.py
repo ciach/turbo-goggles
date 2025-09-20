@@ -236,6 +236,10 @@ def main(argv=None) -> int:
         action="store_true",
         help="Extract example args from __main__ in both modules",
     )
+    ap.add_argument(
+        "--report-json",
+        help="Optional path to write benchmark measurements as JSON",
+    )
     args = ap.parse_args(argv)
 
     sol_mod = _load_solution_module(Path(args.solution))
@@ -248,6 +252,8 @@ def main(argv=None) -> int:
             " --examples/--arg-json, or rerun with --skip-benchmark.",
         )
         return 0
+
+    case_reports = []
 
     for idx, (call_args, call_kwargs) in enumerate(call_specs, 1):
         print(f"\n=== Case {idx} — args={call_args}, kwargs={call_kwargs} ===")
@@ -268,6 +274,45 @@ def main(argv=None) -> int:
         print(f"baseline avg:  {sol_avg*1e6:,.1f} µs/call")
         print(f"optimized avg: {opt_avg*1e6:,.1f} µs/call")
         print(f"speedup:       {speedup:,.2f}x")
+
+        case_reports.append(
+            {
+                "case": idx,
+                "args": call_args,
+                "kwargs": call_kwargs,
+                "baseline_avg_seconds": sol_avg,
+                "optimized_avg_seconds": opt_avg,
+                "speedup": speedup,
+            }
+        )
+
+    if not case_reports:
+        return 0
+
+    baseline_overall = statistics.mean(
+        report["baseline_avg_seconds"] for report in case_reports
+    )
+    optimized_overall = statistics.mean(
+        report["optimized_avg_seconds"] for report in case_reports
+    )
+    winner = "optimized" if optimized_overall < baseline_overall else "baseline"
+
+    print(
+        f"\n=== Summary ===\n"
+        f"baseline overall:  {baseline_overall*1e6:,.1f} µs/call\n"
+        f"optimized overall: {optimized_overall*1e6:,.1f} µs/call\n"
+        f"winner: {winner}"
+    )
+
+    if args.report_json:
+        report_path = Path(args.report_json)
+        payload = {
+            "cases": case_reports,
+            "baseline_overall_avg_seconds": baseline_overall,
+            "optimized_overall_avg_seconds": optimized_overall,
+            "winner": winner,
+        }
+        report_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
     return 0
 
