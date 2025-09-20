@@ -27,7 +27,7 @@ import json
 import statistics
 import timeit
 from pathlib import Path
-from typing import Any, Iterable, List
+from typing import Any, Dict, Iterable, List, Tuple
 import ast
 
 
@@ -131,10 +131,16 @@ def _extract_examples_from_main(py_path: Path) -> Iterable[List[Any]]:
     return examples
 
 
-def _iter_inputs(args) -> Iterable[List[Any]]:
+from typing import Dict, Tuple
+
+
+CallSpec = Tuple[List[Any], Dict[str, Any]]
+
+
+def _iter_inputs(args) -> Iterable[CallSpec]:
     # Highest priority before everything: --from-main scans __main__ in solution/optimized modules
     if getattr(args, "from_main", False):
-        union: List[List[Any]] = []
+        union: List[CallSpec] = []
         seen = set()
         for path_str in (args.solution, args.optimized):
             try:
@@ -145,10 +151,10 @@ def _iter_inputs(args) -> Iterable[List[Any]]:
                 key = repr(arglist)
                 if key not in seen:
                     seen.add(key)
-                    union.append(arglist)
+                    union.append((arglist, {}))
         if union:
-            for a in union:
-                yield a
+            for call in union:
+                yield call
             return
 
     # Next: --examples JSON file (array of objects), pull each object's --key (default "input")
@@ -158,29 +164,33 @@ def _iter_inputs(args) -> Iterable[List[Any]]:
         for item in data:
             if key in item:
                 val = item[key]
-                if args.unpack and isinstance(val, (list, tuple)):
-                    yield list(val)
+                if isinstance(val, dict):
+                    yield ([], dict(val))
+                elif args.unpack and isinstance(val, (list, tuple)):
+                    yield (list(val), {})
                 else:
-                    yield [val]
+                    yield ([val], {})
         return
 
     # Next: --arg-json literal
     if args.arg_json:
         val = json.loads(args.arg_json)
-        if args.unpack and isinstance(val, (list, tuple)):
-            yield list(val)
+        if isinstance(val, dict):
+            yield ([], dict(val))
+        elif args.unpack and isinstance(val, (list, tuple)):
+            yield (list(val), {})
         else:
-            yield [val]
+            yield ([val], {})
         return
 
     # Fallback: no args
-    yield []
+    yield ([], {})
 
 
-def _time_func(fn, args_list: List[Any], number: int) -> float:
+def _time_func(fn, args_list: List[Any], kwargs: Dict[str, Any], number: int) -> float:
     """Return average seconds per call over `number` invocations."""
-    stmt = "f(*call_args)"
-    setup_vars = {"f": fn, "call_args": args_list}
+    stmt = "f(*call_args, **call_kwargs)"
+    setup_vars = {"f": fn, "call_args": args_list, "call_kwargs": kwargs}
     t = timeit.timeit(stmt=stmt, number=number, globals=setup_vars)
     return t / number
 
@@ -231,17 +241,21 @@ def main(argv=None) -> int:
     sol_mod = _load_solution_module(Path(args.solution))
     opt_mod = _load_solution_module(Path(args.optimized))
 
-    inputs = list(_iter_inputs(args))
-    if not inputs:
-        inputs = [[]]
+    call_specs = list(_iter_inputs(args))
+    if not call_specs:
+        print(
+            "[warn] No benchmark inputs discovered. Add __main__ examples, provide"
+            " --examples/--arg-json, or rerun with --skip-benchmark.",
+        )
+        return 0
 
-    for idx, call_args in enumerate(inputs, 1):
-        print(f"\n=== Case {idx} — args={call_args} ===")
+    for idx, (call_args, call_kwargs) in enumerate(call_specs, 1):
+        print(f"\n=== Case {idx} — args={call_args}, kwargs={call_kwargs} ===")
         sol_times = []
         opt_times = []
         for _ in range(args.repeats):
-            sol_times.append(_time_func(sol_mod.solution, call_args, args.number))
-            opt_times.append(_time_func(opt_mod.solution, call_args, args.number))
+            sol_times.append(_time_func(sol_mod.solution, call_args, call_kwargs, args.number))
+            opt_times.append(_time_func(opt_mod.solution, call_args, call_kwargs, args.number))
 
         sol_avg = statistics.mean(sol_times)
         opt_avg = statistics.mean(opt_times)
