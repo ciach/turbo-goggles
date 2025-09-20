@@ -33,3 +33,6 @@
 - Export `OPENAI_API_KEY` before invoking OpenAI-backed scripts; optional `OPENAI_MODEL`/`OPENAI_VISION_MODEL` override defaults.
 - For Ollama runs, set `OLLAMA_HOST` and `OLLAMA_MODEL`; confirm the model is already pulled on the target machine.
 - Never commit keys, `.env` files, or run outputs containing proprietary prompts; add temporary files to your local gitignore if needed.
+
+
+Next step: run python3 pipeline.py <stem> --image <path> once to generate a fresh runs/<stem>-<timestamp>/ and verify the new telemetry, logs, and final solver packaging.
