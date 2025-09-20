@@ -12,6 +12,14 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent
 PYTHON = sys.executable
 
+STACK_READY_MODULE = "stack_ready.stack_ready"
+DESIGNER_MODULE = "algo_designer.designer"
+SPLITTER_MODULE = "splitter.md_splitter"
+OCR_MODULE = "ocr.ocr_extract"
+SOLVER_MODULE = "generate_solution.generate_solution_poml"
+OPTIMIZER_MODULE = "optimize_solution.optimize_solution_poml"
+BENCHMARK_MODULE = "benchmark_solutions.benchmark_solutions"
+
 
 def _abs(path_str: str | None) -> Path | None:
     if path_str is None:
@@ -163,7 +171,8 @@ def main() -> int:
     if not args.skip_ocr:
         ocr_cmd = [
             PYTHON,
-            str(REPO_ROOT / "ocr" / "ocr_extract.py"),
+            "-m",
+            OCR_MODULE,
             str(image_path),
             "--engine",
             args.ocr_engine,
@@ -180,7 +189,8 @@ def main() -> int:
     # 2) Markdown splitter
     splitter_cmd = [
         PYTHON,
-        str(REPO_ROOT / "splitter" / "md_splitter.py"),
+        "-m",
+        SPLITTER_MODULE,
         str(problem_md),
     ]
     _run_step("Split markdown into problem/example", splitter_cmd)
@@ -188,7 +198,8 @@ def main() -> int:
     # 3) Design spec generator
     designer_cmd = [
         PYTHON,
-        str(REPO_ROOT / "algo_designer" / "designer.py"),
+        "-m",
+        DESIGNER_MODULE,
         str(problem_md),
         "--prompt",
         str(designer_prompt),
@@ -203,7 +214,8 @@ def main() -> int:
     # 4) Stack problem + design
     stack_cmd = [
         PYTHON,
-        str(REPO_ROOT / "stack_ready.py"),
+        "-m",
+        STACK_READY_MODULE,
         args.stem,
         "--out",
         str(ready_path),
@@ -215,7 +227,8 @@ def main() -> int:
     # 5) Generate baseline solution
     solver_cmd = [
         PYTHON,
-        str(REPO_ROOT / "generate_solution_poml.py"),
+        "-m",
+        SOLVER_MODULE,
         "--prompt",
         str(solver_prompt),
         "--context",
@@ -238,7 +251,8 @@ def main() -> int:
     # 6) Optimize solution
     optimizer_cmd = [
         PYTHON,
-        str(REPO_ROOT / "optimize_solution_poml.py"),
+        "-m",
+        OPTIMIZER_MODULE,
         "--prompt",
         str(optimizer_prompt),
         "--context",
@@ -264,7 +278,8 @@ def main() -> int:
     if not args.skip_benchmark:
         benchmark_cmd = [
             PYTHON,
-            str(REPO_ROOT / "benchmark_solutions.py"),
+            "-m",
+            BENCHMARK_MODULE,
             "--from-main",
             "--number",
             str(args.benchmark_number),
