@@ -119,8 +119,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--ready-path",
-        default="ready_for_development.md",
-        help="Path for the stacked problem/design output.",
+        help="Path for the stacked problem/design output (default: alongside the problem markdown).",
     )
     parser.add_argument(
         "--runs-dir",
@@ -143,8 +142,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--solver-out",
-        default="solution.py",
-        help="Output path for the generated solution (default: solution.py).",
+        help="Output path for the generated solution (default: alongside the problem markdown).",
     )
     parser.add_argument(
         "--solver-max-output-tokens",
@@ -168,8 +166,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--optimizer-out",
-        default="optimized_solution.py",
-        help="Output path for the optimized solution (default: optimized_solution.py).",
+        help="Output path for the optimized solution (default: alongside the problem markdown).",
     )
     parser.add_argument(
         "--optimizer-max-output-tokens",
@@ -242,11 +239,9 @@ def main() -> int:
         else:
             problem_md = image_path.with_suffix(".md")
 
-    ready_path = _abs(args.ready_path) or (REPO_ROOT / args.ready_path).resolve()
-    solver_out = _abs(args.solver_out) or (REPO_ROOT / args.solver_out).resolve()
-    optimizer_out = (
-        _abs(args.optimizer_out) or (REPO_ROOT / args.optimizer_out).resolve()
-    )
+    ready_path = _abs(args.ready_path) if args.ready_path else None
+    solver_out = _abs(args.solver_out) if args.solver_out else None
+    optimizer_out = _abs(args.optimizer_out) if args.optimizer_out else None
     examples_path = problem_md.with_name(f"{problem_md.stem}.examples.json")
     problem_only_path = problem_md.with_name(f"{problem_md.stem}.problem.md")
     example_md_path = problem_md.with_name(f"{problem_md.stem}.example.md")
@@ -276,6 +271,13 @@ def main() -> int:
     artifacts_dir.mkdir()
     logs_dir.mkdir()
     final_dir.mkdir()
+
+    if ready_path is None:
+        ready_path = problem_md.with_name("ready_for_development.md")
+    if solver_out is None:
+        solver_out = problem_md.with_name("solution.py")
+    if optimizer_out is None:
+        optimizer_out = problem_md.with_name("optimized_solution.py")
 
     meta = {
         "stem": args.stem,
@@ -596,6 +598,10 @@ def main() -> int:
             PYTHON,
             "-m",
             BENCHMARK_MODULE,
+            "--solution",
+            str(solver_out),
+            "--optimized",
+            str(optimizer_out),
             "--from-main",
             "--number",
             str(args.benchmark_number),

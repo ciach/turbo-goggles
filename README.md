@@ -20,7 +20,7 @@ Automates the end-to-end workflow for turning competitive-programming problem im
    ```bash
    python3 pipeline.py day11 --image outputs/day11/day11.png
    ```
-   The pipeline performs OCR, splits the Markdown, generates a design spec, builds `ready_for_development.md`, verifies and repairs `solution.py` if needed, optimizes it, and benchmarks the implementations when JSON examples are available. Results are archived under `runs/day11-<timestamp>/` (artifacts, logs, final winner, and telemetry).
+   The pipeline performs OCR, splits the Markdown, generates a design spec, builds `ready_for_development.md`, verifies and repairs `solution.py` if needed, optimizes it, and benchmarks the implementations when JSON examples are available. All intermediate files (ready context, solver, optimized solver) are saved alongside the problem markdown (e.g., `outputs/day11/`), and results are archived under `runs/day11-<timestamp>/` (artifacts, logs, final winner, and telemetry).
 
 ### What the Pipeline Does
 1. OCRs the image (OpenAI or Ollama).
